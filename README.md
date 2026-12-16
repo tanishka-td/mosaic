@@ -13,10 +13,11 @@ Watch the Mosaic project walkthrough:
 [![Mosaic Demo](https://img.youtube.com/vi/MA5hYnL9GU8/maxresdefault.jpg)](https://youtu.be/MA5hYnL9GU8)
 
 
-## Data Storage
+## Hosting and data delivery
 
-Processed datasets are stored in Amazon S3 and delivered
-through Amazon CloudFront.
+The app is hosted on AWS Amplify, which builds this repository and serves the static `dist/` output. A push to the repository's main branch triggers a new build.
+
+The datasets are not stored in a separate bucket or CDN. The two files the app needs at runtime, `public/data/maharashtra-hexes.json` and `public/data/maharashtra-boundary.geojson`, are committed to the repository and copied into the build. `src/App.tsx` fetches them from the app's own origin (`/data/...`).
 
 ## Features
 
@@ -60,26 +61,18 @@ npm run data:maharashtra-population      # Full population and business data ref
 
 The full refresh downloads the WorldPop raster and queries public data services. These operations can take time and may be limited by service availability. The business refresh keeps the last complete snapshot if a refresh fails.
 
-## AWS Architecture
+## Hosting
 
-Mosaic uses the following AWS services:
+- **AWS Amplify** hosts the built Vite app and rebuilds it from this repository.
+- **MapLibre GL** and **H3** render the map and the hexagon grid in the browser.
 
-- **AWS Amplify:** Hosts the React frontend and automates
-  deployment through GitHub integration.
-- **Amazon S3:** Stores processed geospatial datasets,
-  including Maharashtra's boundary and H3 hexagonal grid.
-- **Amazon CloudFront:** Delivers the datasets to the
-  frontend through a private S3 origin.
-- **Origin Access Control (OAC):** Restricts direct
-  access to the S3 bucket.
+### Data flow
 
-### Data Flow
+1. The refresh scripts in `scripts/` write the grid and boundary files into `public/data/`.
+2. `npm run build` bundles those files into `dist/data/`.
+3. Amplify serves `dist/`, and the browser fetches the JSON from the same origin that served the page.
 
-1. Geospatial datasets are processed and stored in Amazon S3.
-2. CloudFront retrieves the datasets from the private S3 origin.
-3. The Mosaic frontend fetches the datasets through CloudFront.
-4. The application visualizes the data using MapLibre GL
-   and H3 geospatial indexing.
+There is no S3 bucket and no CDN in front of the data. Everything the app loads at runtime is in this repository.
 
 ## Repository notes
 
